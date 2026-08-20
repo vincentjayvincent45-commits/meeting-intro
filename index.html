@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>会议开场 · Meeting Intro</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      height: 100vh;
+      overflow: hidden;
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      color: #fff;
+      background: #000;
+    }
+
+    /* ================= 背景 ================= */
+    /* 背景图 1.png + 缓慢推拉缩放（Ken Burns 效果，电影感） */
+    .bg {
+      position: fixed; inset: 0; z-index: 0;
+      background: url('1.png') center / cover no-repeat;
+      animation: kenburns 60s ease-in-out infinite alternate;
+    }
+    @keyframes kenburns {
+      from { transform: scale(1) translate(0, 0); }
+      to   { transform: scale(1.12) translate(-1.2%, 1.2%); }
+    }
+
+    /* 暗角：轻微压暗四周，让倒计时更清晰 */
+    .vignette {
+      position: fixed; inset: 0; z-index: 2;
+      background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .45) 100%);
+    }
+
+    /* ================= 倒计时（右下角，叠加在背景图之上） ================= */
+    .countdown {
+      position: fixed;
+      right: clamp(16px, 3vw, 36px);
+      bottom: clamp(16px, 3vw, 36px);
+      z-index: 15;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+      user-select: none;
+    }
+    .cd-label {
+      font-size: 12px; letter-spacing: .35em; text-indent: .35em;
+      color: rgba(255, 255, 255, .78);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, .6);
+    }
+    .cd-panel {
+      min-width: 220px;
+      padding: 20px 30px 16px;
+      text-align: center;
+      background: rgba(8, 12, 30, .5);
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 16px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, .35);
+    }
+    .cd-time {
+      font-size: clamp(40px, 5.5vw, 66px);
+      font-weight: 700;
+      letter-spacing: .06em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      text-shadow: 0 0 30px rgba(120, 170, 255, .45);
+    }
+    .cd-bar {
+      margin-top: 14px;
+      width: 100%; height: 4px;
+      background: rgba(255, 255, 255, .16);
+      border-radius: 2px; overflow: hidden;
+    }
+    .cd-bar i {
+      display: block; height: 100%; width: 100%;
+      background: linear-gradient(90deg, #3b6cff, #8a4dff);
+      border-radius: 2px;
+    }
+
+    /* 最后一分钟：数字变红并轻缓呼吸，提醒即将开始 */
+    .countdown.urgent .cd-time {
+      color: #ff9d9d;
+      text-shadow: 0 0 30px rgba(255, 110, 110, .6);
+      animation: breathe 1.6s ease-in-out infinite;
+    }
+    .countdown.urgent .cd-bar i {
+      background: linear-gradient(90deg, #ff7a7a, #ff9d6b);
+    }
+    @keyframes breathe {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: .55; }
+    }
+
+    /* ================= 画面层 ================= */
+    .screen {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 24px;
+      transition: opacity .8s ease;
+    }
+    .hidden { opacity: 0 !important; pointer-events: none; }
+
+    .kicker {
+      font-size: 15px; letter-spacing: .45em; text-indent: .45em;
+      opacity: .75; margin-bottom: 20px;
+    }
+    .title {
+      font-size: clamp(34px, 6vw, 64px);
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-shadow: 0 4px 30px rgba(0, 0, 0, .45);
+    }
+    .title.big { font-size: clamp(46px, 9vw, 100px); }
+    .sub {
+      margin-top: 26px;
+      font-size: clamp(15px, 2vw, 20px);
+      letter-spacing: .12em;
+      opacity: .85;
+    }
+    .sub2 { margin-top: 14px; font-size: 14px; opacity: .6; letter-spacing: .1em; }
+    .hint { margin-top: 12px; font-size: 13px; opacity: .5; }
+
+    /* 开始按钮 */
+    #btnStart {
+      margin-top: 42px;
+      padding: 16px 44px;
+      font-size: 18px; letter-spacing: .1em;
+      color: #fff;
+      background: linear-gradient(135deg, #3b6cff, #8a4dff);
+      border: none; border-radius: 999px;
+      cursor: pointer;
+      animation: pulse 2s infinite;
+      transition: transform .2s;
+    }
+    #btnStart:hover { transform: translateY(-2px) scale(1.03); }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(110, 168, 255, .45); }
+      50%      { box-shadow: 0 0 0 18px rgba(110, 168, 255, 0); }
+    }
+
+    /* ================= 欢迎画面元素动画 ================= */
+    [data-anim] { opacity: 0; }
+    .screen:not(.hidden) [data-anim].run { animation: fadeUp 1s ease both; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(34px) scale(.96); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    /* ================= 控制按钮 ================= */
+    .controls {
+      position: fixed; top: 18px; right: 18px; z-index: 20;
+      display: flex; gap: 10px;
+    }
+    .controls button {
+      width: 46px; height: 46px;
+      font-size: 18px; color: #fff;
+      background: rgba(255, 255, 255, .12);
+      border: 1px solid rgba(255, 255, 255, .25);
+      border-radius: 50%;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background .3s;
+    }
+    .controls button:hover { background: rgba(255, 255, 255, .22); }
+
+    /* 提示条 */
+    #toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+      z-index: 30;
+      padding: 10px 20px;
+      font-size: 13px;
+      background: rgba(0, 0, 0, .65);
+      border-radius: 8px;
+      transition: opacity .4s;
+    }
+  </style>
+</head>
+<body>
+  <!-- 背景层 -->
+  <div class="bg"></div>
+  <div class="vignette"></div>
+
+  <!-- 倒计时（右下角） -->
+  <div id="countdown" class="countdown">
+    <div class="cd-label">COUNTDOWN · 倒计时</div>
+    <div class="cd-panel">
+      <div id="cdTime" class="cd-time">--:--</div>
+      <div class="cd-bar"><i id="cdBar"></i></div>
+    </div>
+  </div>
+
+  <!-- 开始页 -->
+  <div id="screenStart" class="screen">
+    <p class="kicker">WELCOME</p>
+    <!-- ★ 改这里：会议名称 -->
+    <h1 class="title">混合2607班破冰行动</h1>
+    <p class="sub">会议即将开始 · 请入座</p>
+    <button id="btnStart">▶ 开始（播放音乐）</button>
+    <p id="totalLabel" class="hint">背景音乐 5 首连播 · 总时长 --:--</p>
+    <p class="hint">小提示：点击后会自动全屏（也可先按 F11）</p>
+    <p class="hint">测试：随时按 T 键，跳到倒计时最后 10 秒预览效果</p>
+  </div>
+
+  <!-- 结束欢迎页 -->
+  <div id="screenTitle" class="screen hidden">
+    <p class="kicker" data-anim>MEETING STARTS NOW</p>
+    <h1 class="title big" data-anim>欢迎参会</h1>
+    <p class="sub2" data-anim>请将手机调至静音，感谢配合</p>
+  </div>
+
+  <!-- 右上角控制 -->
+  <div class="controls">
+    <button id="btnMute" title="静音 / 取消静音">🔊</button>
+    <button id="btnReplay" class="hidden" title="重新播放">↻</button>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+
+  <!-- 背景音乐：按 TRACKS 顺序连播 -->
+  <audio id="bgm" preload="auto"></audio>
+
+  <script>
+    /* ============ 可改配置 ============ */
+    const TRACKS = ['1.mp3', '2.mp3', '3.mp3', '4.mp3', '5.mp3']; // ★ 连播顺序
+    // ★ 兜底时长（秒）：本地读取元数据失败时使用，按 1~5 顺序
+    const FALLBACK_DURATIONS = [145.734, 141.667, 104.500, 147.367, 157.534];
+    /* ================================= */
+
+    const audio = document.getElementById('bgm');
+    const cdEl = document.getElementById('countdown');
+    const timeEl = document.getElementById('cdTime');
+    const barEl = document.getElementById('cdBar');
+    const elStart = document.getElementById('screenStart');
+    const elTitle = document.getElementById('screenTitle');
+    const totalLabel = document.getElementById('totalLabel');
+    const btnStart = document.getElementById('btnStart');
+    const btnMute = document.getElementById('btnMute');
+    const btnReplay = document.getElementById('btnReplay');
+    const toastEl = document.getElementById('toast');
+
+    let durations = [...FALLBACK_DURATIONS];
+    let total = durations.reduce((a, b) => a + b, 0);
+    let trackIndex = 0;   // 当前播放到第几首（0 起）
+    let running = false;  // 倒计时是否在走
+    let finished = false; // 是否已播完全部
+    let lastText = '';
+
+    /* ---------- 时间格式化：697s → "11:37"，超过 1 小时 → "1:02:03" ---------- */
+    function fmt(s) {
+      s = Math.max(0, Math.ceil(s));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      const mm = String(m).padStart(2, '0');
+      const ss = String(sec).padStart(2, '0');
+      return h > 0 ? h + ':' + mm + ':' + ss : mm + ':' + ss;
+    }
+
+    /* ---------- 绘制倒计时 ---------- */
+    function render(remain) {
+      const text = fmt(remain);
+      if (text !== lastText) {
+        timeEl.textContent = text;
+        lastText = text;
+      }
+      barEl.style.width = (total > 0 ? (remain / total) * 100 : 0) + '%';
+      cdEl.classList.toggle('urgent', remain > 0 && remain <= 60);
+    }
+
+    /* ---------- 已播时长 = 播完的曲子时长之和 + 当前曲播放进度（与音乐严格同步） ---------- */
+    function elapsed() {
+      let e = 0;
+      for (let i = 0; i < trackIndex; i++) e += durations[i];
+      e += Math.min(audio.currentTime || 0, durations[trackIndex] || 0);
+      return Math.min(e, total);
+    }
+
+    /* ---------- 播放第 i 首 ---------- */
+    function playTrack(i) {
+      trackIndex = i;
+      audio.src = TRACKS[i];
+      audio.play().catch(() => showToast('播放 ' + TRACKS[i] + ' 失败'));
+    }
+
+    /* ---------- 一首播完 → 下一首；全部播完 → 归零 ---------- */
+    audio.addEventListener('ended', () => {
+      if (trackIndex < TRACKS.length - 1) {
+        playTrack(trackIndex + 1);
+      } else {
+        finish();
+      }
+    });
+
+    /* ---------- 结束：倒计时归零 + 欢迎画面 ---------- */
+    function finish() {
+      finished = true;
+      running = false;
+      render(0);
+      beep(1400, 0.6);
+      setTimeout(showTitle, 900);
+    }
+
+    function showTitle() {
+      elStart.classList.add('hidden');
+      elTitle.classList.remove('hidden');
+      elTitle.querySelectorAll('[data-anim]').forEach((n, i) => {
+        n.classList.remove('run');
+        void n.offsetWidth;
+        n.style.animationDelay = (0.15 * i) + 's';
+        n.classList.add('run');
+      });
+      btnReplay.classList.remove('hidden');
+    }
+
+    /* ---------- 开始 ---------- */
+    function start() {
+      // 全屏必须在用户手势里请求（按 F11 手动全屏也可以）
+      const fp = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      if (fp && fp.catch) fp.catch(() => {});
+      finished = false;
+      running = true;
+      elStart.classList.add('hidden');
+      render(total); // 倒计时初始化 = 五首总时长
+      playTrack(0);  // 从 1.mp3 开始连播
+    }
+
+    /* ---------- 测试模式：跳到最后一首的最后 10 秒（按 T 键） ---------- */
+    function jumpToEnd() {
+      finished = false;
+      running = true;
+      elStart.classList.add('hidden');
+      elTitle.classList.add('hidden');
+      const last = TRACKS.length - 1;
+      trackIndex = last;
+      audio.src = TRACKS[last];
+      const target = Math.max(0, (durations[last] || 10) - 10);
+      const seek = () => { audio.currentTime = target; };
+      if (audio.readyState >= 1) seek();
+      else audio.addEventListener('loadedmetadata', seek, { once: true });
+      audio.play().catch(() => {});
+      showToast('测试：已跳到最后 10 秒，结束后按 ↻ 可重来');
+    }
+
+    /* ---------- 200ms 刷新一次：用播放进度反推剩余时间，天然与音乐同步 ---------- */
+    setInterval(() => {
+      if (!running || finished) return;
+      render(Math.max(0, total - elapsed()));
+    }, 200);
+
+    /* ---------- 提示音（Web Audio 实时生成，无需音频文件） ---------- */
+    let actx = null;
+    function beep(freq, dur) {
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const o = actx.createOscillator();
+        const g = actx.createGain();
+        o.type = 'sine';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.15, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+        o.connect(g).connect(actx.destination);
+        o.start();
+        o.stop(actx.currentTime + dur);
+      } catch (e) { /* 无声卡等情况不影响主流程 */ }
+    }
+
+    /* ---------- 预读每首真实时长，把兜底值替换成实际值 ---------- */
+    TRACKS.forEach((src, i) => {
+      const a = new Audio();
+      a.preload = 'metadata';
+      a.onloadedmetadata = () => {
+        if (isFinite(a.duration) && a.duration > 0) {
+          durations[i] = a.duration;
+          if (!running) {
+            total = durations.reduce((x, y) => x + y, 0);
+            totalLabel.textContent = '背景音乐 ' + TRACKS.length + ' 首连播 · 总时长 ' + fmt(total);
+            render(total);
+          }
+        }
+      };
+      a.src = src;
+    });
+
+    /* ---------- 事件 ---------- */
+    btnStart.addEventListener('click', start);
+
+    // 空格键也可以开始（需在开始页）
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !elStart.classList.contains('hidden')) {
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+        e.preventDefault();
+        start();
+      }
+      // T 键：测试模式，跳到倒计时最后 10 秒
+      if (e.code === 'KeyT') jumpToEnd();
+    });
+
+    btnMute.addEventListener('click', () => {
+      audio.muted = !audio.muted;
+      btnMute.textContent = audio.muted ? '🔇' : '🔊';
+    });
+
+    btnReplay.addEventListener('click', () => {
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      finished = false;
+      running = false;
+      trackIndex = 0;
+      lastText = '';
+      btnReplay.classList.add('hidden');
+      elTitle.classList.add('hidden');
+      elStart.classList.remove('hidden');
+      render(total);
+    });
+
+    /* ---------- 提示条 ---------- */
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 4000);
+    }
+
+    /* ---------- 初始显示：倒计时 = 五首总时长 ---------- */
+    totalLabel.textContent = '背景音乐 ' + TRACKS.length + ' 首连播 · 总时长 ' + fmt(total);
+    render(total);
+  </script>
+</body>
+</html>
